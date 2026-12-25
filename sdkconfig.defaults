@@ -1,0 +1,89 @@
+# Target and flash
+CONFIG_IDF_TARGET="esp32c3"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+
+# Size optimisation
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Bluetooth: NimBLE peripheral only
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=n
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=n
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=517
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=8192
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+CONFIG_BT_NIMBLE_MAX_CCCDS=8
+
+# Wi-Fi / BLE coexistence
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+
+# Wi-Fi memory footprint
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=16
+CONFIG_LWIP_MAX_SOCKETS=8
+
+# HTTP server
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# Application
+CONFIG_EPD_DEFAULT_PANEL_ID=8
+# ESP32-C3 Super Mini + e-paper driver board wiring
+CONFIG_EPD_SPI_SCLK=4
+CONFIG_EPD_SPI_MOSI=6
+CONFIG_EPD_SPI_CS=7
+CONFIG_EPD_DC=3
+CONFIG_EPD_RST=10
+CONFIG_EPD_BUSY=1
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+CONFIG_FREERTOS_HZ=1000
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=4096
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=20
+
+# Battery operation: automatic light sleep + lower CPU clock
+CONFIG_PM_ENABLE=y
+
+# Single-USB-C board: route the app console to the USB-Serial/JTAG port so
+# logs are visible on the same cable used for flashing (UART0 stays secondary).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_FREERTOS_USE_TICKLESS_IDLE=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=80
+# The idle task does not run while the chip is in light sleep.
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+# Let the BLE controller power down the radio between advertising events.
+CONFIG_BT_CTRL_MODEM_SLEEP=y
+# Keep the main XTAL powered during automatic light sleep so the BLE
+# controller (sleep clock = main XTAL on boards without an external 32 kHz
+# crystal) can stay enabled in day mode without blocking light sleep.
+CONFIG_BT_CTRL_MAIN_XTAL_PU_DURING_LIGHT_SLEEP=y
+
+# TLS: the RSA accelerator in interrupt mode intermittently returns
+# PSA_ERROR_INVALID_SIGNATURE during x509 verification when WiFi/BT
+# interrupts hit mid-operation. Polling mode keeps the hardware speed.
+CONFIG_MBEDTLS_MPI_USE_INTERRUPT=n
+# The x509 signature verification through the hardware SHA/RSA
+# accelerators still intermittently fails with PSA_ERROR_INVALID_SIGNATURE
+# on valid Let's Encrypt chains, so run TLS crypto in software. The weather
+# fetch happens once or twice a day and the payload is small, so the CPU
+# cost is irrelevant.
+CONFIG_MBEDTLS_HARDWARE_SHA=n
+CONFIG_MBEDTLS_HARDWARE_MPI=n
+CONFIG_MBEDTLS_HARDWARE_AES=n
+# TLS record buffers: 16 KB input is wasteful for the small QWeather JSON and
+# caused PSA_ERROR_INSUFFICIENT_MEMORY (-141) in the x509 signature check when
+# AP + STA + BLE + httpd all hold their stacks in the setup window. 8 KB still
+# fits a Let's Encrypt certificate chain record.
+CONFIG_MBEDTLS_ASYMMETRIC_CONTENT_LEN=y
+CONFIG_MBEDTLS_SSL_IN_CONTENT_LEN=8192
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=4096

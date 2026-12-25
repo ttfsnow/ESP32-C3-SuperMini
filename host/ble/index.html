@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iDevice 墨水屏 · 蓝牙</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">e</div>
+    <div>
+      <h1>iDevice 墨水屏</h1>
+      <p>蓝牙 Web 上位机 · 图片 / 文字 / 二维码 / 模板（含日历） / 设置</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill" id="statusPill">未连接</span>
+    <button class="btn primary" id="connectBtn" type="button">连接设备</button>
+  </div>
+</header>
+
+<main class="layout">
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="image" type="button">图片</button>
+    <button class="tab" data-tab="text" type="button">文字</button>
+    <button class="tab" data-tab="qr" type="button">二维码</button>
+    <button class="tab" data-tab="tpl" type="button">模板</button>
+    <button class="tab" data-tab="settings" type="button">设置</button>
+  </nav>
+
+  <section class="workspace">
+    <aside class="controls">
+      <div class="pane active" data-pane="image">
+        <h2>图片</h2>
+        <label class="field">选择图片<input type="file" id="imageFile" accept="image/*"></label>
+        <label class="field">缩放 <span class="inline"><input type="range" id="imgZoom" min="20" max="800" value="100"><b id="imgZoomVal">100%</b></span></label>
+        <div class="row">
+          <button class="btn" id="imgRotBtn" type="button">旋转 90°</button>
+          <button class="btn" id="imgResetBtn" type="button">重置位置</button>
+        </div>
+        <div class="hint">在右侧预览图上按住拖动可移动图片，滚轮或缩放滑块可缩放；超出画布的部分会被裁掉。</div>
+        <div class="two">
+          <label class="field">算法
+            <select id="algo">
+              <option value="dither">Floyd-Steinberg</option>
+              <option value="threshold">阈值二值化</option>
+            </select>
+          </label>
+          <label class="field">颜色模式
+            <select id="colorMode">
+              <option value="auto">三色(黑白红)</option>
+              <option value="bw">双色(黑白)</option>
+            </select>
+          </label>
+        </div>
+        <label class="field" id="thresholdWrap" style="display:none">阈值 <span class="inline"><input type="range" id="threshold" min="0" max="255" value="128"><b id="thresholdVal">128</b></span></label>
+        <label class="field" id="brightnessWrap">亮度 <span class="inline"><input type="range" id="brightness" min="0" max="200" step="5" value="100"><b id="brightnessVal">100%</b></span></label>
+        <label class="field" id="contrastWrap">对比度 <span class="inline"><input type="range" id="contrast" min="0.5" max="2" step="0.1" value="1.2"><b id="contrastVal">1.2</b></span></label>
+        <label class="field" id="ditherStrengthWrap">抖动强度 <span class="inline"><input type="range" id="ditherStrength" min="0" max="200" step="5" value="100"><b id="ditherStrengthVal">100%</b></span></label>
+        <div class="hint" id="ditherHint">100% 为标准 Floyd–Steinberg；0% 接近阈值，200% 颗粒更强。</div>
+        <label class="field check"><input type="checkbox" id="invert"> 反色</label>
+        <div class="hint">连接后会自动读取设备屏幕型号与分辨率；设置页可切换全部 12 种型号（2.13 / 2.66 / 2.9 / 4.2 / 4.37）。红色区域会自动映射到三色屏的红色通道。</div>
+
+        <h2 style="margin-top:14px">图片轮播（存入设备）</h2>
+        <div class="hint">图片存入设备 flash 槽位，断电也保留。开启轮播后设备在白天蓝牙时段自动循环刷屏，夜间深睡、次日从上次的槽位继续，无需电脑在线。三色屏全刷约 10~25 秒且频繁全刷会加速老化，间隔建议不低于 30 分钟。更换槽位图片后需重新上传。</div>
+        <div class="slot-grid" id="slotGrid"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="ssUploadOne" type="button">上传选中槽位并显示</button>
+          <button class="btn primary" id="ssUploadAll" type="button">上传全部槽位</button>
+        </div>
+        <div class="two" style="margin-top:10px">
+          <label class="field">轮播间隔（分钟）
+            <input type="number" id="ssInterval" min="30" max="1440" step="5" value="30">
+          </label>
+          <label class="field check"><input type="checkbox" id="ssEnable"> 启用轮播</label>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="ssApply" type="button">应用轮播设置</button>
+        </div>
+        <div class="hint" id="ssStatus">连接设备后显示轮播状态。点击槽位卡片可编辑该槽图片（复用上方的裁剪与算法控件），再次点击取消选中。</div>
+      </div>
+
+      <div class="pane" data-pane="text">
+        <h2>文字</h2>
+        <label class="field">内容<textarea id="textInput" rows="5" placeholder="输入要显示的文字…"></textarea></label>
+        <div class="two">
+          <label class="field">字号<input type="number" id="fontSize" value="32" min="8" max="200"></label>
+          <label class="field">行距<input type="number" id="lineHeight" value="1.25" step="0.05" min="0.8" max="3"></label>
+        </div>
+        <label class="field">字体
+          <select id="fontFamily">
+            <option value="'Microsoft YaHei', 'PingFang SC', sans-serif">微软雅黑 / 苹方</option>
+            <option value="'SimHei', 'Heiti SC', sans-serif">黑体</option>
+            <option value="'SimSun', 'Songti SC', serif">宋体</option>
+            <option value="'KaiTi', 'Kaiti SC', serif">楷体</option>
+            <option value="Consolas, 'Courier New', monospace">等宽</option>
+          </select>
+        </label>
+        <div class="two">
+          <label class="field">水平对齐
+            <select id="hAlign"><option value="left">居左</option><option value="center" selected>居中</option><option value="right">居右</option></select>
+          </label>
+          <label class="field">垂直对齐
+            <select id="vAlign"><option value="top">居上</option><option value="middle" selected>居中</option><option value="bottom">居下</option></select>
+          </label>
+        </div>
+        <label class="field">旋转方向
+          <select id="textRotate">
+            <option value="0">0°（常规）</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°（竖装屏幕横排文字）</option>
+          </select>
+        </label>
+        <label class="field check"><input type="checkbox" id="textBold" checked> 粗体</label>
+        <label class="field check"><input type="checkbox" id="textOutline"> 描边（提升小字清晰度）</label>
+      </div>
+
+      <div class="pane" data-pane="qr">
+        <h2>二维码</h2>
+        <label class="field">内容<textarea id="qrText" rows="3">https://www.espressif.com</textarea></label>
+        <div class="two">
+          <label class="field">纠错级别
+            <select id="qrEcc"><option value="L">L (7%)</option><option value="M" selected>M (15%)</option><option value="Q">Q (25%)</option><option value="H">H (30%)</option></select>
+          </label>
+          <label class="field">边距<input type="number" id="qrMargin" value="2" min="0" max="8"></label>
+        </div>
+        <label class="field">码区大小 <span class="inline"><input type="range" id="qrScale" min="60" max="100" value="90"><b id="qrScaleVal">90%</b></span></label>
+        <label class="field">下方说明文字<input type="text" id="qrCaption" maxlength="48" placeholder="可选"></label>
+        <label class="field">说明字号<input type="number" id="qrCaptionSize" value="20" min="8" max="60"></label>
+        <div class="hint">二维码在浏览器本地生成，不会上传到任何服务器。</div>
+      </div>
+
+      <div class="pane" data-pane="tpl">
+        <h2>模板</h2>
+        <label class="field">模板类型
+          <select id="tplType">
+            <option value="calendar">日历（自适应布局）</option>
+            <option value="cal42">日历 · J-Calendar 版式（4.2 寸 400×300）</option>
+            <option value="todo">待办事项</option>
+            <option value="schedule">课程表（自适应布局）</option>
+            <option value="schedule42">课程表 · J-Calendar 版式（4.2 寸 400×300）</option>
+            <option value="card">个人名片</option>
+            <option value="wifi">WiFi 连接</option>
+          </select>
+        </label>
+        <label class="field">画布旋转
+          <select id="tplRotate">
+            <option value="0">0°（常规）</option>
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°（竖装屏幕横排模板）</option>
+          </select>
+        </label>
+
+        <div class="tpl-editor" data-tpl="calendar">
+          <div class="row">
+            <button class="btn" id="calPrev" type="button">‹ 上月</button>
+            <button class="btn" id="calToday" type="button">本月</button>
+            <button class="btn" id="calNext" type="button">下月 ›</button>
+          </div>
+          <label class="field">每周起始
+            <select id="calWeekStart"><option value="1" selected>周一</option><option value="0">周日</option></select>
+          </label>
+          <label class="field check"><input type="checkbox" id="calLunar" checked> 显示农历 / 节日</label>
+          <label class="field check"><input type="checkbox" id="calShowWeather" checked> 显示天气（小屏自动省略）</label>
+          <h2 style="margin-top:14px">天气 · 和风天气</h2>
+          <div class="row">
+            <button class="btn primary" id="calWeatherBtn" type="button">刷新天气</button>
+          </div>
+          <div class="hint cal-weather-status" id="calWeatherStatus">使用"设置"页中已保存的和风天气 Key、城市和 API Host。</div>
+          <div class="hint">按屏幕分辨率自适应排版；2.13 寸等小屏空间不足时自动省略天气。</div>
+        </div>
+
+        <div class="tpl-editor" data-tpl="cal42" style="display:none">
+          <div class="row">
+            <button class="btn" id="c42Prev" type="button">‹ 上月</button>
+            <button class="btn" id="c42Today" type="button">本月</button>
+            <button class="btn" id="c42Next" type="button">下月 ›</button>
+          </div>
+          <label class="field">每周起始
+            <select id="c42WeekStart"><option value="1" selected>周一</option><option value="0">周日</option></select>
+          </label>
+          <label class="field check"><input type="checkbox" id="c42Lunar" checked> 显示格内农历 / 节气 / 节日</label>
+          <label class="field check"><input type="checkbox" id="c42ShowWeather" checked> 显示右侧天气列</label>
+          <div class="row">
+            <button class="btn primary" id="c42WeatherBtn" type="button">刷新天气</button>
+            <button class="btn" id="c42Write" type="button">写入设备（月历模式）</button>
+          </div>
+          <div class="hint cal-weather-status" id="c42WeatherStatus">使用"设置"页中已保存的和风天气 Key、城市和 API Host。</div>
+          <div class="hint">与固件 <code>calendar_42.c</code> 1:1：大标题 + 第 N 周 + 干支农历 + 倒计日 + 右侧天气列 +
+            周末红底星期条 + 今日红色双线框。400×300 屏像素级一致，其他尺寸按比例缩放预览。</div>
+        </div>
+
+        <div class="tpl-editor" data-tpl="todo" style="display:none">
+          <label class="field">标题<input type="text" id="tplTodoTitle" value="今日待办" maxlength="20"></label>
+          <div id="tplTodoList"></div>
+          <button class="btn" id="tplTodoAdd" type="button">＋ 添加待办</button>
+        </div>
+
+        <div class="tpl-editor" data-tpl="schedule" style="display:none">
+          <label class="field">标题<input type="text" id="tplScheduleTitle" value="我的课程表" maxlength="20"></label>
+          <div class="hint">按屏幕分辨率自适应排版（标题 + 节次列 + 课程网格），适合 2.13/2.66 寸等任意尺寸。</div>
+        </div>
+
+        <div class="tpl-editor" data-tpl="schedule42" style="display:none">
+          <div class="two">
+            <label class="field">上午节数<input type="number" id="tplMorning" min="0" max="9" value="4"></label>
+            <label class="field">下午节数<input type="number" id="tplAfternoon" min="0" max="9" value="3"></label>
+          </div>
+          <label class="field">晚自习节数<input type="number" id="tplNight" min="0" max="9" value="0"></label>
+          <div class="row">
+            <button class="btn primary" id="tplScheduleWrite" type="button">写入设备（课程表模式）</button>
+          </div>
+          <div class="hint">写入设备的字符串：<b id="tplScheduleCfg">-</b></div>
+          <div class="hint">与固件课程表页 1:1（仅 4.2 寸 400×300）：星期表头 + 上午/下午/晚自习分节（2 px 间隔），
+            今日所在列红底白字且课程文字变红。上午+下午+晚自习节数就等于表格行数。</div>
+        </div>
+
+        <div class="tpl-shared" data-for="schedule schedule42" style="display:none">
+          <label class="field">天数
+            <select id="tplDays"><option value="5" selected>周一 ~ 周五</option><option value="6">周一 ~ 周六</option><option value="7">周一 ~ 周日</option></select>
+          </label>
+          <div id="tplGrid" class="tpl-grid"></div>
+          <div class="row">
+            <button class="btn" id="tplRowAdd" type="button">＋ 添加一节</button>
+            <button class="btn" id="tplRowDel" type="button">删除一节</button>
+          </div>
+        </div>
+
+        <div class="tpl-shared" data-for="cal42 schedule42" style="display:none">
+          <h2 style="margin-top:14px">4.2 寸页面设置</h2>
+          <div class="two">
+            <label class="field">天气显示方式
+              <select id="pageWeatherType">
+                <option value="0" selected>每日预报（3 天）</option>
+                <option value="1">实况</option>
+              </select>
+            </label>
+            <label class="field">倒计日名称<input type="text" id="pageCdLabel" maxlength="12" placeholder="如 生日"></label>
+          </div>
+          <label class="field">倒计日日期（yyyyMMdd）<input type="text" id="pageCdDate" maxlength="8" placeholder="20270101"></label>
+          <div class="hint">这两项会写入设备配置：月历页与课程表页顶部都会显示 <b>距 XX 还有 N 天</b>，
+            天气方式决定右侧天气列取“每日预报”还是“实况”。</div>
+        </div>
+
+        <div class="tpl-editor" data-tpl="card" style="display:none">
+          <label class="field">姓名<input type="text" id="tplCardName" maxlength="20"></label>
+          <label class="field">职位<input type="text" id="tplCardRole" maxlength="30"></label>
+          <label class="field">公司 / 单位<input type="text" id="tplCardOrg" maxlength="30"></label>
+          <label class="field">电话<input type="text" id="tplCardPhone" maxlength="30"></label>
+          <label class="field">邮箱<input type="text" id="tplCardEmail" maxlength="40"></label>
+        </div>
+
+        <div class="tpl-editor" data-tpl="wifi" style="display:none">
+          <label class="field">WiFi 名称（SSID）<input type="text" id="tplWifiSsid" maxlength="32"></label>
+          <label class="field">WiFi 密码<input type="text" id="tplWifiPass" maxlength="64"></label>
+          <label class="field">加密方式
+            <select id="tplWifiEnc"><option value="WPA" selected>WPA / WPA2</option><option value="WEP">WEP</option><option value="nopass">无密码（开放）</option></select>
+          </label>
+          <label class="field check"><input type="checkbox" id="tplWifiShowPass" checked> 在屏幕上显示密码文字</label>
+          <div class="hint">生成标准 WiFi 二维码，手机扫码即可连接；密码不会上传，仅在本页使用。</div>
+        </div>
+      </div>
+
+      <div class="pane" data-pane="settings">
+        <h2>设备设置</h2>
+        <div class="device-box" id="deviceBox">连接设备后可读取配置。</div>
+        <label class="field">屏幕型号<select id="panelSelect"></select></label>
+        <label class="field">颜色极性
+          <select id="polaritySelect">
+            <option value="255">自动（推荐）</option>
+            <option value="0">直通</option>
+            <option value="1">反相</option>
+          </select>
+        </label>
+        <label class="field">AP 热点名称<input type="text" id="apSsid" maxlength="32"></label>
+        <label class="field">AP 热点密码（至少 8 位，留空开放）<input type="text" id="apPassword" maxlength="64"></label>
+        <div class="field">
+          <span>家庭 WiFi（最多 3 个，按顺序尝试，连不上自动换下一个）</span>
+          <div id="staList"></div>
+          <button class="btn" id="staAddBtn" type="button" style="align-self:flex-start">＋ 添加备用 WiFi</button>
+        </div>
+        <div class="hint" id="wifiStatus">WiFi 状态：连接设备后显示</div>
+        <div class="hint">ESP32-C3 只有 <b>2.4 GHz</b>；蓝牙上位机“模板/日历预览”的天气由浏览器联网获取，设备屏幕上的日历/天气由设备自身连接家庭 WiFi 后获取。</div>
+
+        <h2 style="margin-top:14px">白天蓝牙时段</h2>
+        <div class="two">
+          <label class="field">蓝牙开启（时）<input type="number" id="bleDayStart" min="0" max="23" step="1" value="8"></label>
+          <label class="field">蓝牙关闭（时）<input type="number" id="bleDayEnd" min="0" max="23" step="1" value="23"></label>
+        </div>
+        <div class="hint">白天模式（8:00–23:00）内蓝牙按此时段开启，想省电可改短（如 9–19）。两个值相同（如都填 0）则白天不开蓝牙，仅按 RST 后 5 分钟窗口可连接。改动在下一个时段边界或重启后生效。</div>
+
+        <h2 style="margin-top:14px">机载日历 / 天气</h2>
+        <label class="field check"><input type="checkbox" id="calendarBoot" checked> 开机后自动显示日历（需联网对时）</label>
+        <div class="two">
+          <label class="field">每周起始
+            <select id="weekStart"><option value="1" selected>周一</option><option value="0">周日</option></select>
+          </label>
+          <label class="field">设备显示方向
+            <select id="calRotateSetting">
+              <option value="0">0°</option>
+              <option value="1">90°</option>
+              <option value="2">180°</option>
+              <option value="3">270°</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">时区（UTC 偏移）<input type="number" id="tzHours" min="-12" max="14" step="1" value="8"></label>
+        <label class="field">和风天气 Key<input type="text" id="weatherKey" maxlength="32" placeholder="留空则不显示天气"></label>
+        <label class="field">城市（名称或 LocationID）<input type="text" id="weatherCity" maxlength="32" placeholder="如 北京 / 101010100"></label>
+        <label class="field">和风 API Host<input type="text" id="weatherHost" maxlength="64" placeholder="你的专属 API Host，如 abc123.re.qweatherapi.com"></label>
+        <div class="hint">和风旧公共域名 devapi / api / geoapi.qweather.com 已停服（会返回 403 Invalid Host）：请到和风控制台「设置」复制你的专属 API Host 填入本栏；凭据请使用项目里的 API KEY。</div>
+        <div class="hint">4.2 寸的显示内容（月历 / 课程表）、倒计日、天气方式在“模板”页里配置，随模板一起写入设备。</div>
+
+        <button class="btn primary" id="saveConfig" type="button">保存设置</button>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="calendarRefresh" type="button">刷新设备日历</button>
+          <button class="btn" id="clearScreen" type="button">清屏</button>
+          <button class="btn" id="testPattern" type="button">测试图案</button>
+          <button class="btn" id="sleepScreen" type="button">睡眠</button>
+          <button class="btn danger" id="rebootDevice" type="button">重启</button>
+        </div>
+      </div>
+    </aside>
+
+    <section class="preview-wrap">
+      <div class="preview-head">
+        <div>
+          <h2 id="previewTitle">预览</h2>
+          <p class="muted" id="panelLabel">未连接 · 默认 2.13 104×212 · 三色</p>
+        </div>
+        <div class="mtu" id="mtuLabel">MTU -</div>
+      </div>
+      <div class="screen-frame">
+        <canvas id="canvas" width="104" height="212"></canvas>
+      </div>
+      <div class="send-row">
+        <button class="btn primary big" id="sendBtn" type="button">发送到墨水屏</button>
+        <button class="btn" id="refreshPreview" type="button">重新渲染</button>
+        <div class="progress"><i id="progress"></i></div>
+      </div>
+      <div class="log" id="log">请先连接设备。Chrome / Edge 需要 https 或 localhost 环境。</div>
+    </section>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>协议：NUS 6E400001-B5A3-F393-E0A9-E50E24DCCA9E · 二进制分帧 + CRC</span>
+  <span id="browserHint"></span>
+</footer>
+
+<script src="mode.js"></script>
+<script src="qrcode.min.js"></script>
+<script src="cal_font.js"></script>
+<script src="cal_font42.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
