@@ -1,3 +1,5 @@
+简体中文 | [English](README.en.md)
+
 # ESP32-C3-EPD · ESP-IDF v6.1 固件
 
 基于 **ESP32-C3 Super Mini** 开发板 + **墨水瓶驱动板**（支持 24/26/34P 排线，CS1/CS2）的
